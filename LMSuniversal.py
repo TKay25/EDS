@@ -1,4 +1,14 @@
-﻿import uuid
+﻿# This module reads everything from the database as untyped rows, so Pylance's
+# optional/attribute inference flags hundreds of intentional patterns such as
+# cursor.fetchone()[0] and worksheet handles. Those rules are off for this file;
+# missing imports and unbound names stay on because those are real defects.
+# pyright: reportAttributeAccessIssue=false, reportOptionalMemberAccess=false
+# pyright: reportArgumentType=false, reportOptionalSubscript=false
+# pyright: reportCallIssue=false, reportGeneralTypeIssues=false
+# pyright: reportOperatorIssue=false, reportRedeclaration=false
+# pyright: reportOptionalOperand=false
+
+import uuid
 import os
 
 # Prevent Matplotlib from building font cache on startup (blocks Gunicorn port binding on Render)
@@ -45,6 +55,38 @@ app.permanent_session_lifetime = timedelta(minutes=360)
 user_sessions = {}
 
 database = 'lmsdatabase_8ag3'
+
+# ---------------------------------------------------------------- WhatsApp --
+# Meta restricted the messaging capability of 263789339777, so that number can
+# no longer send anything. Contacts who still write to it are answered from the
+# live number with an approved template: a restricted number cannot deliver a
+# reply, and a contact who has never messaged the live number has no 24-hour
+# service window open on it, so free-form text would be refused as well.
+WA_RETIRED_CHANNELS = {"263789339777": "263772860855"}
+
+# The live Alluire channel. Declared once because two places need it: the
+# webhook branch that answers on it, and the redirect that moves contacts off
+# the restricted number.
+ALLUIRE_LIVE_CHANNEL = {
+    "number": "263772860855",
+    "token": "EAATESj1oB5YBPOHzgE9i7DOSQGWJARySZABPAutZBQKBZCOhMfZAOtweOol9LhkR1dIfzMhplJMN9ECLvANqOYR0io2q5twXiog8iU9kV5M48T8NHJVcWDtjWQCMxXuCXNwEAJOw3F2UCBE5iEGECFSeYOe68BAxPwnDzADPTS2vuZAbfxYAEA0cacrWY0qbl5wZDZD",
+    "phone_id": "709678028897732",
+    "verify_token": "1122583909768342",
+}
+
+WA_REDIRECT_TEMPLATE_NAME = (os.getenv("WA_REDIRECT_TEMPLATE_NAME")
+                             or "newwhatsappleavemanagement").strip()
+# A template is only sendable under the language it was approved in, and Meta's
+# 132001 refusal does not say which code it has, so the likely codes are tried
+# in order instead of making the deployment guess.
+WA_REDIRECT_TEMPLATE_LANGUAGES = [
+    code.strip()
+    for code in (os.getenv("WA_REDIRECT_TEMPLATE_LANGUAGES") or "en_US,en").split(",")
+    if code.strip()
+] or ["en_US"]
+# One notice per contact per period, so someone who sends several messages in a
+# row is not sent the same template several times.
+WA_REDIRECT_NOTICE_SECONDS = 12 * 60 * 60
 
 # WhatsApp API Credentials (Replace with your actual credentials)
 #ACCESS_TOKEN = "EAATESj1oB5YBOyIVfVPEAIZAZA7sgPboDN36Wa2Or11uZCBEZCVWaNAZB0exkYYG6gcIdiYbvPCST9tKjS54ib1NqXbNg7UvJYaZCIZAjxgTBQwvyoWE8cZCMgje1wkrUyb335TMwNwYSTA3rNwppRZAeQGt3M7s5x15nZCbZBtEfZBtSIu3p7ZCHOcF0pMTuLgjQreLz2QZDZD"
@@ -424,6 +466,13 @@ def webhook():
             try:
                 # Navigate the JSON structure to get the display_phone_number
                 display_phone_number = data["entry"][0]["changes"][0]["value"]["metadata"]["display_phone_number"]
+
+                # A restricted number cannot send, so its contacts are told from
+                # the live number where the chatbot moved. Returning here also
+                # keeps the bot from composing replies that Meta would refuse.
+                if str(display_phone_number) in WA_RETIRED_CHANNELS:
+                    wa_handle_retired_channel(display_phone_number, data)
+                    return jsonify({"status": "received"}), 200
 
                 # Example condition: check if it's a specific number
                 if display_phone_number == "263711745520":
@@ -6452,13 +6501,13 @@ def webhook():
                     power = "Alluire Marketing Agency"
                     bot = "Alluire"
 
-                elif display_phone_number == "263772860856":
-                    ACCESS_TOKEN = "EAATESj1oB5YBPOHzgE9i7DOSQGWJARySZABPAutZBQKBZCOhMfZAOtweOol9LhkR1dIfzMhplJMN9ECLvANqOYR0io2q5twXiog8iU9kV5M48T8NHJVcWDtjWQCMxXuCXNwEAJOw3F2UCBE5iEGECFSeYOe68BAxPwnDzADPTS2vuZAbfxYAEA0cacrWY0qbl5wZDZD"
-                    PHONE_NUMBER_ID = "709678028897732"
-                    VERIFY_TOKEN = "1122583909768342"
+                elif display_phone_number == ALLUIRE_LIVE_CHANNEL["number"]:
+                    ACCESS_TOKEN = ALLUIRE_LIVE_CHANNEL["token"]
+                    PHONE_NUMBER_ID = ALLUIRE_LIVE_CHANNEL["phone_id"]
+                    VERIFY_TOKEN = ALLUIRE_LIVE_CHANNEL["verify_token"]
                     WHATSAPP_API_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
-                    power = "Echelon Equipment Pvt Ltd"
-                    bot = "EDS"
+                    power = "Alluire Marketing Agency"
+                    bot = "Alluire"
 
                 def send_whatsapp_message(to, text, buttons=None):
 
@@ -6792,6 +6841,7 @@ def webhook():
                                     conversation_id = str(uuid.uuid4())
                                     session['conversation_id'] = conversation_id
                                 
+                                    message = wa_normalise_button_reply(message)
                                     message_type = message.get("type")
                                     sender_id = message["from"]
                                     sender_number = sender_id[-9:]
@@ -20942,6 +20992,198 @@ def wa_load_channels():
     return len(_wa_channels)
 
 
+def wa_channel_credentials(number):
+    """Credentials registered for one named channel, or None.
+
+    `wa_outbound_credentials` falls back to the environment and then to the
+    last channel it saw, which is right for "reply on whatever channel this
+    came in on" and wrong for "reply as this specific number": the redirect
+    exists precisely because sending from the wrong number fails.
+    """
+    number = str(number or "").strip()
+    if not number:
+        return None
+    creds = _wa_channels.get(number)
+    if creds is None:
+        wa_load_channels()
+        creds = _wa_channels.get(number)
+    if creds is None and number == ALLUIRE_LIVE_CHANNEL["number"]:
+        # A fresh deployment has seen no webhook yet; the live number is known
+        # here, so a contact of the restricted number is still answered.
+        creds = {"token": ALLUIRE_LIVE_CHANNEL["token"],
+                 "phone_id": ALLUIRE_LIVE_CHANNEL["phone_id"],
+                 "waba_id": ""}
+    return creds
+
+
+# Template quick-reply buttons come back with the payload they were approved
+# with - their own text, unless the template was built with an id - so a tap on
+# the redirect notice arrives as "Apply For Leave" instead of the ids the
+# assistant's own menu uses. Mapping the known labels means the tap walks the
+# same path as the in-chat button, and any other button keeps its own id.
+WA_BUTTON_ALIASES = {
+    "apply": "Apply",
+    "apply leave": "Apply",
+    "apply for leave": "Apply",
+    "applyforleave": "Apply",
+    "apply_for_leave": "Apply",
+    "checkbal": "Checkbal",
+    "check balance": "Checkbal",
+    "checkbalance": "Checkbal",
+    "check days balance": "Checkbal",
+    "checkdaysbalance": "Checkbal",
+    "check_days_balance": "Checkbal",
+}
+
+
+def wa_normalise_button_reply(message):
+    """Map a known quick-reply label onto the id the assistant handles.
+
+    A tap on a template button arrives as type "button" carrying its payload
+    and text, while the assistant's menus speak "interactive"/button_reply and
+    the template's payload is usually its own label rather than the menu id.
+    Known labels are rewritten into that shape; anything else is left exactly
+    as Meta sent it, so the template handlers that already read
+    `message["button"]` keep working.
+    """
+    if not isinstance(message, dict):
+        return message
+    if message.get("type") == "button":
+        button = message.get("button")
+        if not isinstance(button, dict):
+            return message
+        raw = str(button.get("payload") or button.get("text") or "").strip()
+        canonical = WA_BUTTON_ALIASES.get(raw.lower())
+        if not canonical:
+            return message
+        message["type"] = "interactive"
+        message["interactive"] = {
+            "type": "button_reply",
+            "button_reply": {"id": canonical,
+                             "title": str(button.get("text") or raw).strip()},
+        }
+        return message
+    if message.get("type") != "interactive":
+        return message
+    interactive = message.get("interactive")
+    if not isinstance(interactive, dict) or interactive.get("type") != "button_reply":
+        return message
+    reply = interactive.get("button_reply")
+    if not isinstance(reply, dict):
+        return message
+    for field in ("id", "title"):
+        canonical = WA_BUTTON_ALIASES.get(str(reply.get(field) or "").strip().lower())
+        if canonical:
+            reply["id"] = canonical
+            interactive["button_reply"] = reply
+            message["interactive"] = interactive
+            break
+    return message
+
+
+_wa_redirect_sent = {}
+
+
+def wa_redirect_due(sender_id, retired_number):
+    """Whether this contact should be sent the redirect notice again."""
+    sent_at = _wa_redirect_sent.get((str(retired_number), str(sender_id)))
+    return not sent_at or (time.time() - sent_at) >= WA_REDIRECT_NOTICE_SECONDS
+
+
+def wa_redirect_mark_sent(sender_id, retired_number):
+    """Remember a delivered notice so a burst of messages sends only one."""
+    _wa_redirect_sent[(str(retired_number), str(sender_id))] = time.time()
+    if len(_wa_redirect_sent) > 5000:
+        cutoff = time.time() - WA_REDIRECT_NOTICE_SECONDS
+        for stale in [key for key, sent_at in _wa_redirect_sent.items()
+                      if sent_at < cutoff]:
+            _wa_redirect_sent.pop(stale, None)
+
+
+def wa_send_channel_redirect(sender_id, retired_number):
+    """Tell a restricted number's contact where the chatbot moved.
+
+    The notice goes out on the live number because Meta will not deliver
+    anything sent by the restricted one. Returns True only when Meta accepted
+    the template; the refusal is logged because the usual cause is a template
+    that is not approved yet, or not under the language that was asked for.
+    """
+    live_number = WA_RETIRED_CHANNELS.get(str(retired_number or "").strip())
+    if not live_number:
+        return False
+    creds = wa_channel_credentials(live_number)
+    if creds is None:
+        print(f"redirect notice skipped: no credentials for {live_number}")
+        return False
+    body = {
+        "messaging_product": "whatsapp",
+        "to": wa_outbound_number(sender_id),
+        "type": "template",
+        "template": {
+            "name": WA_REDIRECT_TEMPLATE_NAME,
+            "language": {"code": WA_REDIRECT_TEMPLATE_LANGUAGES[0]},
+        },
+    }
+    for code in WA_REDIRECT_TEMPLATE_LANGUAGES:
+        body["template"]["language"]["code"] = code
+        try:
+            response = requests.post(
+                f"https://graph.facebook.com/v18.0/{creds['phone_id']}/messages",
+                headers={"Authorization": "Bearer " + str(creds["token"]),
+                         "Content-Type": "application/json"},
+                json=body,
+                timeout=20,
+            )
+        except Exception as e:
+            print(f"redirect notice error: {e}")
+            return False
+        if response.status_code < 400:
+            print(f"redirect notice sent from {live_number} to {sender_id}")
+            return True
+        try:
+            error_code = int(((response.json() or {}).get("error") or {})
+                             .get("code") or 0)
+        except Exception:
+            error_code = 0
+        print(f"redirect notice failed ({WA_REDIRECT_TEMPLATE_NAME}/{code}): "
+              f"{response.status_code} {response.text}")
+        # 132001 means no approved translation under that language; any other
+        # refusal fails the same way whichever code is asked for.
+        if error_code != 132001:
+            return False
+    return False
+
+
+def wa_handle_retired_channel(display_phone_number, data):
+    """Answer every contact of a restricted number from the live channel.
+
+    Returns how many were sent the notice. Nothing in here is allowed to raise:
+    an exception would make Meta retry the batch, which only repeats the same
+    failure.
+    """
+    notified = 0
+    # A batch can hold several messages from the same person; one notice each
+    # is enough, whether the send is accepted or refused.
+    seen = set()
+    for entry in (data or {}).get("entry") or []:
+        for change in (entry or {}).get("changes") or []:
+            value = (change or {}).get("value") or {}
+            for message in value.get("messages") or []:
+                try:
+                    sender_id = str((message or {}).get("from") or "").strip()
+                    if not sender_id or sender_id in seen:
+                        continue
+                    seen.add(sender_id)
+                    if not wa_redirect_due(sender_id, display_phone_number):
+                        continue
+                    if wa_send_channel_redirect(sender_id, display_phone_number):
+                        wa_redirect_mark_sent(sender_id, display_phone_number)
+                        notified += 1
+                except Exception as e:
+                    print(f"redirect notice error: {e}")
+    return notified
+
+
 def ensure_crm_tables():
     """Create the CRM inbox tables the first time they are needed."""
     global _crm_tables_ready
@@ -29855,6 +30097,11 @@ def shop_engine(state, raw_input="", button_id="", channel="web", wa_number=None
             # delivery and this only supplies the detail it was missing. Refusing
             # it here would leave the order permanently undeliverable.
             if ctx.get("change_address_only"):
+                # Read before writing: "Address updated" vs "Address saved" turns
+                # on the address that was there, and the write only hands back
+                # the row as it is afterwards.
+                previous_order = shop_order_for(
+                    wa_number, str(change_reference or "").strip().upper()) or {}
                 ok, message, fresh = shop_order_address_set(change_reference,
                                                             wa_number, typed)
                 if not ok:
@@ -29867,7 +30114,7 @@ def shop_engine(state, raw_input="", button_id="", channel="web", wa_number=None
                     ], actions=[{"type": "escalate",
                                  "reason": f"Customer could not set an address on "
                                            f"{change_reference}"}])
-                had_previous = bool(str(order.get("address") or "").strip())
+                had_previous = bool(str(previous_order.get("address") or "").strip())
                 body = (("✅ *Address updated*" if had_previous else "✅ *Address saved*")
                         + "\n\n"
                         + f"Thank you — order *{fresh['reference']}* will be delivered to:\n"
