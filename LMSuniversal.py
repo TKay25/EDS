@@ -445,6 +445,29 @@ except Exception as e:
 def bad_request(e):
     return jsonify({'status': 'error', 'message': str(e)}), 400
 
+
+def wa_webhook_channel(data):
+    """Return a webhook's display number and whether it contains messages."""
+    has_messages = False
+    for entry in data.get("entry") or []:
+        if not isinstance(entry, dict):
+            continue
+        for change in entry.get("changes") or []:
+            if not isinstance(change, dict):
+                continue
+            value = change.get("value")
+            if not isinstance(value, dict):
+                continue
+            if value.get("messages"):
+                has_messages = True
+            metadata = value.get("metadata")
+            if isinstance(metadata, dict):
+                number = str(metadata.get("display_phone_number") or "").strip()
+                if number:
+                    return number, has_messages
+    return "", has_messages
+
+
 @app.route("/webhook", methods=["GET", "POST"])
 def webhook():
 
@@ -459,14 +482,21 @@ def webhook():
         if request.method == "POST":
             today_date = datetime.now().strftime('%d %B %Y')
             applied_date = datetime.now().strftime('%Y-%m-%d')
-            data = request.get_json()
+            data = request.get_json(silent=True)
+            if not isinstance(data, dict):
+                return jsonify({"status": "error", "message": "Expected a JSON webhook payload."}), 400
 
             #global ACCESS_TOKEN
             #global PHONE_NUMBER_ID
 
             try:
-                # Navigate the JSON structure to get the display_phone_number
-                display_phone_number = data["entry"][0]["changes"][0]["value"]["metadata"]["display_phone_number"]
+                display_phone_number, has_messages = wa_webhook_channel(data)
+                if not display_phone_number:
+                    if has_messages:
+                        print("WhatsApp message event has no display_phone_number; acknowledged without processing.")
+                    else:
+                        print("WhatsApp event has no channel metadata; acknowledged.")
+                    return jsonify({"status": "received"}), 200
 
                 # A restricted number cannot send, so its contacts are told from
                 # the live number where the chatbot moved. Returning here also
@@ -15838,6 +15868,7 @@ def webhook():
                 
             except Exception as e:
                 print(f"error; {e}")
+                return jsonify({"status": "error"}), 500
 
 
 @app.route('/paynow/return')
