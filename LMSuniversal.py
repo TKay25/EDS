@@ -67,12 +67,11 @@ ALLUIRE_LIVE_CHANNEL = {
     "number": "263789339777",
     "token": "EAATESj1oB5YBTECHIWoTEyEO4atxWFjXkOLvKjmHRqYSZBOEEaC6XzRKxTJDGZBF240VzPNV7DzQJhESaIpWiDF75QNC1qbCroyLBZAQDoIJPcbKXg5X74flwj5Uoh3BsGTBHKl8y6dNdGqSS0blWQUHB7XVtREVRJyAK4VPOP7IoSni03qgaWYn05bIooavgZDZD",
     "phone_id": "1467635526439004",
-    "verify_token": "2644686099068373",
+    "verify_token": "2498066657227806",
 }
 WA_WEBHOOK_VERIFY_TOKENS = {
     token for token in (
         os.getenv("WA_WEBHOOK_VERIFY_TOKEN", "").strip(),
-        "2498066657227806",
         ALLUIRE_LIVE_CHANNEL["verify_token"],
     ) if token
 }
@@ -480,7 +479,7 @@ def webhook():
                 if display_phone_number == "263711745520":
                     print(display_phone_number)
 
-                    VERIFY_TOKENcc = "2498066657227806"
+                    VERIFY_TOKENcc = ALLUIRE_LIVE_CHANNEL["verify_token"]
                     ACCESS_TOKEN = "EAAbJqZCGQ6J8BPAC5KMIrelyOpBlffUImqSf7fENf8ClprXBbcIBrXRpEIC1OscUiBedZC6RjO4bjmoqmqx0H1R2FcuAa3R1ZAwhZBZBCgeVyoTrYDXst1K6VoZAMYYN9OREl5p8ZCNYat0x8zk8Xvk74BTTjQFBnnxOJe9VxHjO95o8HmX4cC87s9ZAYb27f1ECvAZDZD"
                     PHONE_NUMBER_IDcc = "773396019188136"
 
@@ -15857,8 +15856,8 @@ def paynow_result():
             today_date = datetime.now().strftime('%d %B %Y')
             applied_date = datetime.now().strftime('%Y-%m-%d')
 
-            VERIFY_TOKENcc = "2498066657227806"
-            ACCESS_TOKEN = "EAAbJqZCGQ6J8BPAC5KMIrelyOpBlffUImqSf7fENf8ClprXBbcIBrXRpEIC1OscUiBedZC6RjO4bjmoqmqx0H1R2FcuAa3R1ZAwhZBZBCgeVyoTrYDXst1K6VoZAMYYN9OREl5p8ZCNYat0x8zk8Xvk74BTTjQFBnnxOJe9VxHjO95o8HmX4cC87s9ZAYb27f1ECvAZDZD"
+            VERIFY_TOKENcc = ALLUIRE_LIVE_CHANNEL["verify_token"]
+            ACCESS_TOKEN = ALLUIRE_LIVE_CHANNEL["token"]
             PHONE_NUMBER_IDcc = "773396019188136"
 
             data = request.form.to_dict()
@@ -17971,9 +17970,9 @@ def run_som_company_tables():
 
 
             """
-            ACCESS_TOKEN = "EAATESj1oB5YBPIzFCv7ulvosr2S2ZAiWBJrFp7bti6L0ZCWS2AOz5dUABlJ6q16a4hRwEXdq5vZAP5tp4rGXfOQ2sx0hg1EOwMpL002eqUrygbPc3jkY8FPOzR7c6tMvKJxT3XxXP8Qp9U1n30MIMVcNy9JUCZB8UyIwaAZBAjf2U32TVTwSBJlSeHoNYrGH0dwZDZD"
-            PHONE_NUMBER_ID = "756962384159644"
-            VERIFY_TOKEN = "2644686099068373"
+            ACCESS_TOKEN = ALLUIRE_LIVE_CHANNEL["token"]
+            PHONE_NUMBER_ID = ALLUIRE_LIVE_CHANNEL["phone_id"]
+            VERIFY_TOKEN = ALLUIRE_LIVE_CHANNEL["verify_token"]
             WHATSAPP_API_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
             power = "Alluire Marketing Agency"
             bot = "Alluire"
@@ -20156,9 +20155,9 @@ def approve_leave_application():
             today_date = datetime.now().strftime('%d %B %Y')
             applied_date = datetime.now().strftime('%Y-%m-%d')
 
-            ACCESS_TOKEN = "EAATESj1oB5YBPIzFCv7ulvosr2S2ZAiWBJrFp7bti6L0ZCWS2AOz5dUABlJ6q16a4hRwEXdq5vZAP5tp4rGXfOQ2sx0hg1EOwMpL002eqUrygbPc3jkY8FPOzR7c6tMvKJxT3XxXP8Qp9U1n30MIMVcNy9JUCZB8UyIwaAZBAjf2U32TVTwSBJlSeHoNYrGH0dwZDZD"
-            PHONE_NUMBER_ID = "756962384159644"
-            VERIFY_TOKEN = "2644686099068373"
+            ACCESS_TOKEN = ALLUIRE_LIVE_CHANNEL["token"]
+            PHONE_NUMBER_ID = ALLUIRE_LIVE_CHANNEL["phone_id"]
+            VERIFY_TOKEN = ALLUIRE_LIVE_CHANNEL["verify_token"]
             WHATSAPP_API_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
 
             try:
@@ -20335,9 +20334,9 @@ def disapprove_leave_application():
             today_date = datetime.now().strftime('%d %B %Y')
             applied_date = datetime.now().strftime('%Y-%m-%d')
 
-            ACCESS_TOKEN = "EAATESj1oB5YBPIzFCv7ulvosr2S2ZAiWBJrFp7bti6L0ZCWS2AOz5dUABlJ6q16a4hRwEXdq5vZAP5tp4rGXfOQ2sx0hg1EOwMpL002eqUrygbPc3jkY8FPOzR7c6tMvKJxT3XxXP8Qp9U1n30MIMVcNy9JUCZB8UyIwaAZBAjf2U32TVTwSBJlSeHoNYrGH0dwZDZD"
-            PHONE_NUMBER_ID = "756962384159644"
-            VERIFY_TOKEN = "2644686099068373"
+            ACCESS_TOKEN = ALLUIRE_LIVE_CHANNEL["token"]
+            PHONE_NUMBER_ID = ALLUIRE_LIVE_CHANNEL["phone_id"]
+            VERIFY_TOKEN = ALLUIRE_LIVE_CHANNEL["verify_token"]
             WHATSAPP_API_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
 
             try:
@@ -20658,11 +20657,13 @@ COMPANY_SYSTEM_ADMIN_ROLE = "Administrator"
 
 # The company WhatsApp channel. Numbers that belong to employees keep the
 # existing LMS assistant; every other number on this channel is treated as a
-# customer enquiry and is routed into the CRM inbox. Comma-separated override:
-# COMPANY_SYSTEM_WA_NUMBERS="263789339777,263790060968"
+# customer enquiry and is routed into the CRM inbox. Set
+# COMPANY_SYSTEM_WA_NUMBERS to a comma-separated list to override the default.
 COMPANY_SYSTEM_WA_NUMBERS = {
     number.strip()
-    for number in os.getenv("COMPANY_SYSTEM_WA_NUMBERS", "263789339777").split(",")
+    for number in os.getenv(
+        "COMPANY_SYSTEM_WA_NUMBERS", ALLUIRE_LIVE_CHANNEL["number"]
+    ).split(",")
     if number.strip()
 }
 
