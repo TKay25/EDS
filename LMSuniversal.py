@@ -69,6 +69,13 @@ ALLUIRE_LIVE_CHANNEL = {
     "phone_id": "1467635526439004",
     "verify_token": "2644686099068373",
 }
+WA_WEBHOOK_VERIFY_TOKENS = {
+    token for token in (
+        os.getenv("WA_WEBHOOK_VERIFY_TOKEN", "").strip(),
+        "2498066657227806",
+        ALLUIRE_LIVE_CHANNEL["verify_token"],
+    ) if token
+}
 
 WA_REDIRECT_TEMPLATE_NAME = (os.getenv("WA_REDIRECT_TEMPLATE_NAME")
                              or "newwhatsappleavemanagement").strip()
@@ -446,8 +453,7 @@ def webhook():
 
         if request.method == "GET":
             print("ouch")
-            VERIFY_TOKEN = "2498066657227806"
-            if request.args.get("hub.verify_token") == VERIFY_TOKEN:
+            if request.args.get("hub.verify_token") in WA_WEBHOOK_VERIFY_TOKENS:
                 return request.args.get("hub.challenge")
             return "Verification failed", 403
 
@@ -6488,14 +6494,6 @@ def webhook():
 
 
     #####################################
-
-                elif display_phone_number == "263789339777":
-                    ACCESS_TOKEN = "EAATESj1oB5YBTECHIWoTEyEO4atxWFjXkOLvKjmHRqYSZBOEEaC6XzRKxTJDGZBF240VzPNV7DzQJhESaIpWiDF75QNC1qbCroyLBZAQDoIJPcbKXg5X74flwj5Uoh3BsGTBHKl8y6dNdGqSS0blWQUHB7XVtREVRJyAK4VPOP7IoSni03qgaWYn05bIooavgZDZD"
-                    PHONE_NUMBER_ID = "1467635526439004"
-                    VERIFY_TOKEN = "2644686099068373"
-                    WHATSAPP_API_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
-                    power = "Alluire Marketing Agency"
-                    bot = "Alluire"
 
                 elif display_phone_number == ALLUIRE_LIVE_CHANNEL["number"]:
                     ACCESS_TOKEN = ALLUIRE_LIVE_CHANNEL["token"]
