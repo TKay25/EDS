@@ -65,7 +65,7 @@ WA_RETIRED_CHANNELS = {}
 # outbound channel credential fallback.
 ALLUIRE_LIVE_CHANNEL = {
     "number": "263789339777",
-    "token": "EAATESj1oB5YBTECHIWoTEyEO4atxWFjXkOLvKjmHRqYSZBOEEaC6XzRKxTJDGZBF240VzPNV7DzQJhESaIpWiDF75QNC1qbCroyLBZAQDoIJPcbKXg5X74flwj5Uoh3BsGTBHKl8y6dNdGqSS0blWQUHB7XVtREVRJyAK4VPOP7IoSni03qgaWYn05bIooavgZDZD",
+    "token": (os.getenv("WHATSAPP_ACCESS_TOKEN") or "").strip(),
     "phone_id": "1467635526439004",
     "verify_token": "2498066657227806",
 }
@@ -20917,14 +20917,22 @@ def register_wa_channel(display_phone_number, access_token, phone_number_id, wab
 def wa_outbound_credentials(channel=None):
     """The Meta credentials to send from, or None.
 
-    The environment is checked first because it is the deliberate override an
-    operator sets; failing that the channels remembered from webhooks are used,
-    so a worker that has never received one can still deliver a reply.
+    The environment is the deliberate override. The live Alluire channel uses
+    its shared configuration; other channels use credentials remembered from
+    webhooks.
     """
-    token = os.getenv("WHATSAPP_ACCESS_TOKEN")
-    phone_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+    token = (os.getenv("WHATSAPP_ACCESS_TOKEN") or "").strip()
+    channel = str(channel or "").strip()
+    if channel == ALLUIRE_LIVE_CHANNEL["number"]:
+        token = (token or ALLUIRE_LIVE_CHANNEL["token"]).strip()
+        phone_id = ALLUIRE_LIVE_CHANNEL["phone_id"]
+        if token and phone_id:
+            return {"token": token, "phone_id": phone_id,
+                    "waba_id": (os.getenv("WHATSAPP_WABA_ID") or "").strip()}
+        return None
+    phone_id = (os.getenv("WHATSAPP_PHONE_NUMBER_ID") or "").strip()
     if token and phone_id:
-        return {"token": token, "phone_id": str(phone_id),
+        return {"token": token, "phone_id": phone_id,
                 "waba_id": (os.getenv("WHATSAPP_WABA_ID") or "").strip()}
     creds = _wa_channels.get(str(channel)) if channel else None
     if creds is None:
@@ -20988,26 +20996,28 @@ def wa_load_channels():
 
 
 def wa_channel_credentials(number):
-    """Credentials registered for one named channel, or None.
+    """Credentials for one named channel, or None.
 
     `wa_outbound_credentials` falls back to the environment and then to the
     last channel it saw, which is right for "reply on whatever channel this
     came in on" and wrong for "reply as this specific number": the redirect
-    exists precisely because sending from the wrong number fails.
+    exists precisely because sending from the wrong number fails. The live
+    Alluire channel is always read from its shared configuration.
     """
     number = str(number or "").strip()
     if not number:
+        return None
+    if number == ALLUIRE_LIVE_CHANNEL["number"]:
+        token = (os.getenv("WHATSAPP_ACCESS_TOKEN")
+                 or ALLUIRE_LIVE_CHANNEL["token"]).strip()
+        phone_id = ALLUIRE_LIVE_CHANNEL["phone_id"]
+        if token and phone_id:
+            return {"token": token, "phone_id": phone_id, "waba_id": ""}
         return None
     creds = _wa_channels.get(number)
     if creds is None:
         wa_load_channels()
         creds = _wa_channels.get(number)
-    if creds is None and number == ALLUIRE_LIVE_CHANNEL["number"]:
-        # A fresh deployment has seen no webhook yet; the live number is known
-        # here, so a contact of the restricted number is still answered.
-        creds = {"token": ALLUIRE_LIVE_CHANNEL["token"],
-                 "phone_id": ALLUIRE_LIVE_CHANNEL["phone_id"],
-                 "waba_id": ""}
     return creds
 
 
@@ -22114,7 +22124,7 @@ def _wa_token_source():
     """Where the active token came from, so the operator knows what to replace."""
     if (os.getenv("WHATSAPP_ACCESS_TOKEN") or "").strip():
         return ("environment", "WHATSAPP_ACCESS_TOKEN")
-    return ("webhook", "the token captured from an incoming webhook")
+    return ("missing", "WHATSAPP_ACCESS_TOKEN is not set")
 
 
 def whatsapp_token_check():
@@ -22125,7 +22135,7 @@ def whatsapp_token_check():
     where it came from, its type and its scopes.
     """
     source, source_label = _wa_token_source()
-    creds = wa_outbound_credentials() or {}
+    creds = wa_outbound_credentials(ALLUIRE_LIVE_CHANNEL["number"]) or {}
     token = str(creds.get("token") or "").strip()
     report = {
         "present": bool(token),
@@ -22145,8 +22155,7 @@ def whatsapp_token_check():
         "hint": "",
     }
     if not token:
-        report["detail"] = ("No WhatsApp token is available. Set WHATSAPP_ACCESS_TOKEN "
-                            "on the deployment, or send one message to the bot number.")
+        report["detail"] = "No WhatsApp token is available. Set WHATSAPP_ACCESS_TOKEN on the deployment."
         return report
 
     app_id, secret = wa_app_credentials()
