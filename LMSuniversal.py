@@ -31858,15 +31858,25 @@ def shop_send_whatsapp(wa_number, messages, nav, channel=None, staff=False, lang
         if payload.get("type") == "interactive":
             kind = (payload.get("interactive") or {}).get("type") or "interactive"
             if not sent:
-                # Never leave a customer without a reply: if WhatsApp rejects the
-                # rich message, send the same prompt as plain text.
-                print(f"interactive send failed, falling back to text: {detail}")
-                retry, retry_detail = crm_send_whatsapp(wa_number, readable or "", channel)
-                if retry:
-                    kind = "text"
-                    sent = True
+                auth_error = any(
+                    marker in str(detail).lower()
+                    for marker in ("authorization error", "authentication error",
+                                   "access token", "permission")
+                )
+                if auth_error:
+                    print("WhatsApp rejected the channel credentials; text retry skipped. "
+                          "Check WHATSAPP_ACCESS_TOKEN and access to the configured "
+                          "phone-number asset.")
                 else:
-                    print(f"text fallback failed: {retry_detail}")
+                    # A text retry can recover from an interactive-payload refusal,
+                    # but cannot help when Meta rejects the channel credentials.
+                    print(f"interactive send failed, falling back to text: {detail}")
+                    retry, retry_detail = crm_send_whatsapp(wa_number, readable or "", channel)
+                    if retry:
+                        kind = "text"
+                        sent = True
+                    else:
+                        print(f"text fallback failed: {retry_detail}")
         ok = ok and sent
 
     if readable:
