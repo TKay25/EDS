@@ -57,21 +57,17 @@ user_sessions = {}
 database = 'lmsdatabase_8ag3'
 
 # ---------------------------------------------------------------- WhatsApp --
-# Meta restricted the messaging capability of 263789339777, so that number can
-# no longer send anything. Contacts who still write to it are answered from the
-# live number with an approved template: a restricted number cannot deliver a
-# reply, and a contact who has never messaged the live number has no 24-hour
-# service window open on it, so free-form text would be refused as well.
-WA_RETIRED_CHANNELS = {"263789339777": "263772860855"}
+# No WhatsApp channels are currently marked as retired. This mapping is kept
+# empty so the webhook processes messages directly on each live number.
+WA_RETIRED_CHANNELS = {}
 
-# The live Alluire channel. Declared once because two places need it: the
-# webhook branch that answers on it, and the redirect that moves contacts off
-# the restricted number.
+# The live Alluire channel. Declared once for direct webhook routing and
+# outbound channel credential fallback.
 ALLUIRE_LIVE_CHANNEL = {
-    "number": "263772860855",
-    "token": "EAATESj1oB5YBPOHzgE9i7DOSQGWJARySZABPAutZBQKBZCOhMfZAOtweOol9LhkR1dIfzMhplJMN9ECLvANqOYR0io2q5twXiog8iU9kV5M48T8NHJVcWDtjWQCMxXuCXNwEAJOw3F2UCBE5iEGECFSeYOe68BAxPwnDzADPTS2vuZAbfxYAEA0cacrWY0qbl5wZDZD",
-    "phone_id": "709678028897732",
-    "verify_token": "1122583909768342",
+    "number": "263789339777",
+    "token": "EAATESj1oB5YBTECHIWoTEyEO4atxWFjXkOLvKjmHRqYSZBOEEaC6XzRKxTJDGZBF240VzPNV7DzQJhESaIpWiDF75QNC1qbCroyLBZAQDoIJPcbKXg5X74flwj5Uoh3BsGTBHKl8y6dNdGqSS0blWQUHB7XVtREVRJyAK4VPOP7IoSni03qgaWYn05bIooavgZDZD",
+    "phone_id": "1467635526439004",
+    "verify_token": "2644686099068373",
 }
 
 WA_REDIRECT_TEMPLATE_NAME = (os.getenv("WA_REDIRECT_TEMPLATE_NAME")
@@ -6494,8 +6490,8 @@ def webhook():
     #####################################
 
                 elif display_phone_number == "263789339777":
-                    ACCESS_TOKEN = "EAATESj1oB5YBSZBZBKqIjXbR911mbOl0OyNosrmkqtagRjvV5e4HUpTZCOULBTHpO0IQaoGZAKE8yWdO7J1lZAsga6QGdvrUlhXd5VtbQOB0GFuSeUKVGn7dpTN2RwYNb0BbzdZCmxS2VCNe4bQcJTCG3JgQGCsv7F6shhAV8J7CJhGmUZCyZCf4uMRflSuJhRNIkQZDZD"
-                    PHONE_NUMBER_ID = "756962384159644"
+                    ACCESS_TOKEN = "EAATESj1oB5YBTECHIWoTEyEO4atxWFjXkOLvKjmHRqYSZBOEEaC6XzRKxTJDGZBF240VzPNV7DzQJhESaIpWiDF75QNC1qbCroyLBZAQDoIJPcbKXg5X74flwj5Uoh3BsGTBHKl8y6dNdGqSS0blWQUHB7XVtREVRJyAK4VPOP7IoSni03qgaWYn05bIooavgZDZD"
+                    PHONE_NUMBER_ID = "1467635526439004"
                     VERIFY_TOKEN = "2644686099068373"
                     WHATSAPP_API_URL = f"https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages"
                     power = "Alluire Marketing Agency"
