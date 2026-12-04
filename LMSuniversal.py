@@ -392,7 +392,7 @@ def send_reminder_whatsapp(phone_number, message_text, app_id, company_reg):
     Uses the first active WhatsApp account configuration.
     """
     # Default credentials - you can rotate through multiple accounts if needed
-    ACCESS_TOKEN = "EAATESj1oB5YBPIzFCv7ulvosr2S2ZAiWBJrFp7bti6L0ZCWS2AOz5dUABlJ6q16a4hRwEXdq5vZAP5tp4rGXfOQ2sx0hg1EOwMpL002eqUrygbPc3jkY8FPOzR7c6tMvKJxT3XxXP8Qp9U1n30MIMVcNy9JUCZB8UyIwaAZBAjf2U32TVTwSBJlSeHoNYrGH0dwZDZD"
+    ACCESS_TOKEN = "EAATESj1oB5YBTFZAinJP6KPpHPatBg2qQZB6B9tBsV4VmrI7x5ZCLadav47zmEsoNMLeZB2clZAyi7nmnWOPD3yZBKEcAjnXQMRMap1G36AdVE3rdqvjTlvNhlxZBnL97cYD77asBXviXrSC1tokM1bXdMfPAatmIzCHRrtArKg1dpKKO1YISSZBPTy6ZATUywyFaNYja7iQ3yVH3bGzZB"
     PHONE_NUMBER_ID = "756962384159644"
     
     headers = {
@@ -510,7 +510,7 @@ def webhook():
                     print(display_phone_number)
 
                     VERIFY_TOKENcc = ALLUIRE_LIVE_CHANNEL["verify_token"]
-                    ACCESS_TOKEN = "EAAbJqZCGQ6J8BPAC5KMIrelyOpBlffUImqSf7fENf8ClprXBbcIBrXRpEIC1OscUiBedZC6RjO4bjmoqmqx0H1R2FcuAa3R1ZAwhZBZBCgeVyoTrYDXst1K6VoZAMYYN9OREl5p8ZCNYat0x8zk8Xvk74BTTjQFBnnxOJe9VxHjO95o8HmX4cC87s9ZAYb27f1ECvAZDZD"
+                    ACCESS_TOKEN = "EAATESj1oB5YBTFZAinJP6KPpHPatBg2qQZB6B9tBsV4VmrI7x5ZCLadav47zmEsoNMLeZB2clZAyi7nmnWOPD3yZBKEcAjnXQMRMap1G36AdVE3rdqvjTlvNhlxZBnL97cYD77asBXviXrSC1tokM1bXdMfPAatmIzCHRrtArKg1dpKKO1YISSZBPTy6ZATUywyFaNYja7iQ3yVH3bGzZB"
                     PHONE_NUMBER_IDcc = "773396019188136"
 
                     def send_whatsapp_messagecc(to, text, buttons=None):
